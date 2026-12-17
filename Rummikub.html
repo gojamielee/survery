@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rummikub 拉密數字牌 — 豪華版</title>
+    <style>
+        /* =========================================
+           1. 基礎變數與豪華毛玻璃主題
+           ========================================= */
+        :root {
+            --bg-gradient: radial-gradient(circle at 20% 20%, #1e3a5f 0%, #0f172a 55%, #090d16 100%);
+            --felt-bg: radial-gradient(circle at center, #14532d 0%, #0b331c 70%, #062111 100%);
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.16);
+            --gold: #f5c542;
+            --gold-glow: rgba(245, 197, 66, 0.45);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --tile-bg: linear-gradient(145deg, #fffdf9, #efe8d8);
+            --tile-shadow: 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 2px 2px rgba(255, 255, 255, 0.9), inset 0 -3px 4px rgba(0, 0, 0, 0.12);
+            --color-red: #dc2626;
+            --color-blue: #2563eb;
+            --color-orange: #ea580c;
+            --color-black: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 背景裝飾光暈 */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.25;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .orb-1 { width: 320px; height: 320px; background: #3b82f6; top: -80px; left: -60px; }
+        .orb-2 { width: 280px; height: 280px; background: #f59e0b; bottom: -60px; right: -40px; }
+
+        /* 特效 Canvas (煙火/粒子) */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* =========================================
+           2. 頂部導覽列
+           ========================================= */
+        header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #fde047, #f59e0b, #fb923c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #f5c542, #d97706);
+            color: #1e293b;
+            -webkit-text-fill-color: #1e293b;
+            display: grid;
+            place-items: center;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px var(--gold-glow);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* 通用按鈕 */
+        .btn {
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(8px);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.16);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #facc15, #d97706);
+            color: #1e293b;
+            border: none;
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+        .btn-gold:hover:not(:disabled) {
+            background: linear-gradient(135deg, #fde047, #f59e0b);
+            box-shadow: 0 6px 20px rgba(245, 197, 66, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #22c55e, #15803d);
+            border: none;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.35);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            border: none;
+        }
+
+        /* =========================================
+           3. 大廳設定畫面
+           ========================================= */
+        #lobby-screen {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        .lobby-card {
+            width: 100%;
+            max-width: 560px;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .lobby-title {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            color: #fde047;
+        }
+
+        .lobby-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .text-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.2);
+        }
+
+        .segmented-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .segmented-grid.cols-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .seg-btn {
+            padding: 12px 10px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        .seg-btn span {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .seg-btn.active {
+            background: rgba(245, 197, 66, 0.16);
+            border-color: var(--gold);
+            color: #fde047;
+            box-shadow: 0 0 16px rgba(245, 197, 66, 0.2);
+        }
+
+        .seg-btn.active span {
+            color: #fef08a;
+        }
+
+        /* =========================================
+           4. 遊戲主桌面
+           ========================================= */
+        #game-screen {
+            display: none;
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            flex-direction: column;
+            padding: 12px;
+            gap: 12px;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* 玩家資訊條 */
+        .players-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .player-pill {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.25s ease;
+        }
+
+        .player-pill.active {
+            border-color: var(--gold);
+            background: rgba(245, 197, 66, 0.14);
+            box-shadow: 0 0 18px rgba(245, 197, 66, 0.28);
+            transform: translateY(-2px);
+        }
+
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .player-name {
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .player-badge {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+        }
+        .player-badge.icebroken {
+            background: rgba(34, 197, 94, 0.25);
+            color: #86efac;
+        }
+
+        .player-count {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        /* 狀態列 */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 8px 14px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            font-size: 0.9rem;
+        }
+
+        .timer-pill {
+            font-weight: 800;
+            color: #fde047;
+            background: rgba(245, 197, 66, 0.15);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        /* 桌面牌區 (綠色絨布質感) */
+        .board-area {
+            flex: 1;
+            min-height: 220px;
+            background: var(--felt-bg);
+            border: 3px solid #78350f;
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: inset 0 10px 30px rgba(0, 0, 0, 0.65), 0 12px 28px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .board-empty {
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.45);
+            margin: auto;
+            font-size: 0.95rem;
+            padding: 40px 10px;
+        }
+
+        /* 桌面牌組 */
+        .meld-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px dashed rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .meld-group:hover {
+            border-color: var(--gold);
+            background: rgba(245, 197, 66, 0.14);
+        }
+
+        .meld-group.invalid {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.18);
+        }
+
+        /* 數字牌樣式 (浮雕象牙白質感) */
+        .tile {
+            width: 44px;
+            height: 62px;
+            border-radius: 9px;
+            background: var(--tile-bg);
+            box-shadow: var(--tile-shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.35rem;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+            flex-shrink: 0;
+        }
+
+        .tile::after {
+            content: "";
+            position: absolute;
+            bottom: 6px;
+            width: 14px;
+            height: 4px;
+            border-radius: 2px;
+            opacity: 0.35;
+            background: currentColor;
+        }
+
+        .tile.red { color: var(--color-red); }
+        .tile.blue { color: var(--color-blue); }
+        .tile.orange { color: var(--color-orange); }
+        .tile.black { color: var(--color-black); }
+        .tile.joker {
+            color: #9333ea;
+            background: linear-gradient(145deg, #fff7ed, #f3e8ff);
+            font-size: 1.5rem;
+        }
+        .tile.joker::after {
+            display: none;
+        }
+
+        .tile.selected {
+            transform: translateY(-10px) scale(1.06);
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--gold);
+            z-index: 2;
+        }
+
+        .tile.new-turn {
+            box-shadow: 0 0 0 2px #4ade80, var(--tile-shadow);
+        }
+
+        .board-area .tile {
+            width: 38px;
+            height: 54px;
+            font-size: 1.15rem;
+        }
+
+        /* 玩家手牌區 */
+        .rack-container {
+            background: linear-gradient(180deg, #5c3a21 0%, #3d2412 100%);
+            border: 2px solid #8b5a2b;
+            border-radius: 18px;
+            padding: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.15);
+        }
+
+        .rack-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .rack-tiles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 68px;
+            align-items: center;
+            padding: 4px;
+        }
+
+        /* 操作工具列 */
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 6px 0 14px;
+        }
+
+        /* =========================================
+           5. 彈窗系統 (說明 / 紀錄 / 勝利與分享圖卡)
+           ========================================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 10, 20, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 560px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: #0f172a;
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-btn:hover { color: #fff; }
+
+        .rules-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            line-height: 1.6;
+            font-size: 0.94rem;
+            color: #cbd5e1;
+        }
+
+        .rule-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 12px 14px;
+            border-left: 4px solid var(--gold);
+        }
+
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .share-canvas-wrap {
+            display: flex;
+            justify-content: center;
+            margin: 14px 0;
+        }
+
+        #share-canvas {
+            width: 100%;
+            max-width: 440px;
+            height: auto;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        /* Toast 提示 */
+        #toast {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid var(--gold);
+            color: #fde047;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 200;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 640px) {
+            .tile { width: 38px; height: 54px; font-size: 1.15rem; }
+            .board-area .tile { width: 34px; height: 48px; font-size: 1.05rem; }
+            .lobby-card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- 頂部導覽列 -->
+    <header>
+        <div class="brand">
+            <div class="brand-icon">7</div>
+            <span>Rummikub 拉密豪華版</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn" id="btn-sound" title="切換音效">🔊 音效開</button>
+            <button class="btn" id="btn-rules">📖 遊戲說明</button>
+            <button class="btn" id="btn-records">🏆 戰績紀錄</button>
+            <button class="btn btn-gold" id="btn-cloud">☁️ 排行/留言板</button>
+            <button class="btn" id="btn-home" style="display:none;">🏠 回大廳</button>
+        </div>
+    </header>
+
+    <!-- 大廳設定畫面 -->
+    <main id="lobby-screen">
+        <div class="lobby-card">
+            <h1 class="lobby-title">✨ 歡迎來到拉密派對</h1>
+            <p class="lobby-subtitle">策略重組數字牌組，率先清空手牌即可獲勝！</p>
+
+            <div class="form-group">
+                <label class="form-label">🍓 成員代號（隨機水果名稱或自取）</label>
+                <div class="input-row">
+                    <input type="text" id="player-name-input" class="text-input" maxlength="12" placeholder="輸入您的代號...">
+                    <button class="btn btn-gold" id="btn-random-name">🎲 隨機水果</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">🎮 遊戲模式</label>
+                <div class="segmented-grid" id="mode-selector">
+                    <button class="seg-btn active" data-mode="single">
+                        🤖 單人遊戲
+                        <span>對戰 3 位 AI 選手</span>
+                    </button>
+                    <button class="seg-btn" data-mode="multi">
+                        👥 多人遊戲
+                        <span>同機雙人輪流對戰</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group" id="p2-name-group" style="display:none;">
+                <label class="form-label">🍊 玩家 2 代號</label>
+                <div class="input-row">
+                    <input type="text" id="player2-name-input" class="text-input" maxlength="12" placeholder="輸入玩家 2 代號...">
+                    <button class="btn" id="btn-random-name-p2">🎲 隨機水果</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">🔥 遊戲難度</label>
+                <div class="segmented-grid cols-3" id="diff-selector">
+                    <button class="seg-btn" data-diff="easy">
+                        初級
+                        <span>90秒 · 輕鬆</span>
+                    </button>
+                    <button class="seg-btn active" data-diff="medium">
+                        中級
+                        <span>60秒 · 標準</span>
+                    </button>
+                    <button class="seg-btn" data-diff="hard">
+                        高級
+                        <span>40秒 · 燒腦</span>
+                    </button>
+                </div>
+            </div>
+
+            <button class="btn btn-gold" id="btn-start-game" style="width:100%; justify-content:center; padding:14px; font-size:1.08rem;">
+                🚀 開始遊戲
+            </button>
+        </div>
+    </main>
+
+    <!-- 遊戲主畫面 -->
+    <main id="game-screen">
+        <!-- 玩家資訊列 -->
+        <section class="players-bar" id="players-bar"></section>
+
+        <!-- 回合狀態列 -->
+        <section class="status-bar">
+            <div id="turn-indicator">輪到：<strong style="color:#fde047;">-</strong></div>
+            <div>牌堆剩餘：<strong id="pool-count">0</strong> 張</div>
+            <div class="timer-pill">⏱ <span id="turn-timer">60</span>s</div>
+        </section>
+
+        <!-- 桌面牌區 -->
+        <section class="board-area" id="board-area">
+            <div class="board-empty">桌面尚無牌組。選出 3 張以上的「順子」或「群組」（首次出牌總和需 ≥ 30 點破冰）！</div>
+        </section>
+
+        <!-- 玩家手牌區 -->
+        <section class="rack-container">
+            <div class="rack-header">
+                <span id="rack-title">你的手牌（點擊選牌）</span>
+                <div>
+                    <button class="btn" id="btn-sort-color" style="padding:4px 10px; font-size:0.8rem;">按顏色排序</button>
+                    <button class="btn" id="btn-sort-num" style="padding:4px 10px; font-size:0.8rem;">按數字排序</button>
+                </div>
+            </div>
+            <div class="rack-tiles" id="rack-tiles"></div>
+        </section>
+
+        <!-- 操作按鈕 -->
+        <section class="controls-bar">
+            <button class="btn btn-gold" id="btn-play-meld">✨ 打出新牌組</button>
+            <button class="btn btn-success" id="btn-end-turn">✅ 結束回合</button>
+            <button class="btn" id="btn-draw-tile">🃏 摸一張牌</button>
+            <button class="btn btn-danger" id="btn-undo-turn">↩ 還原此回合</button>
+        </section>
+    </main>
+
+    <!-- 遊戲說明彈窗 -->
+    <div class="modal-overlay" id="rules-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">📖 拉密 Rummikub 遊戲說明</h2>
+                <button class="close-btn" data-close="rules-modal">&times;</button>
+            </div>
+            <div class="rules-list">
+                <div class="rule-card">
+                    <strong>🎯 勝利目標</strong><br>
+                    共 106 張牌（紅、藍、橘、黑各 1~13 兩副 + 2 張百搭鬼牌 🃏）。第一位清空所有手牌的玩家獲勝！
+                </div>
+                <div class="rule-card">
+                    <strong>🧩 合法牌組（至少 3 張）</strong><br>
+                    • <b>群組（同數異色）</b>：數字相同、顏色皆不同，例如：紅7、藍7、黑7。<br>
+                    • <b>順子（同色連號）</b>：同顏色且數字連續，例如：橘4、橘5、橘6、橘7。<br>
+                    • <b>鬼牌 🃏</b>：可代替任何顏色或數字。
+                </div>
+                <div class="rule-card">
+                    <strong>🧊 破冰規則（首次出牌）</strong><br>
+                    每位玩家第一次出牌時，<b>該回合打出的牌面總和必須 ≥ 30 點</b>，之後的回合即可自由出牌或將手牌接到桌面現有牌組上！
+                </div>
+                <div class="rule-card">
+                    <strong>🖱️ 操作方式</strong><br>
+                    • 點擊手牌選取（可多選），再按「<b>打出新牌組</b>」放到桌面。<br>
+                    • 已破冰時，選取手牌後可直接點擊「<b>桌面現有牌組</b>」進行接龍補牌。<br>
+                    • 若本回合無法出牌，點擊「<b>摸一張牌</b>」即可結束回合。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 戰績紀錄彈窗 -->
+    <div class="modal-overlay" id="records-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">🏆 歷史戰績紀錄</h2>
+                <button class="close-btn" data-close="records-modal">&times;</button>
+            </div>
+            <div id="records-list"></div>
+            <div style="margin-top:16px; display:flex; gap:10px; justify-content:flex-end;">
+                <button class="btn btn-danger" id="btn-clear-records">清空紀錄</button>
+                <button class="btn btn-gold" id="btn-open-share-from-records">📸 產生分享圖卡</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 勝利結算與一鍵分享圖卡彈窗 -->
+    <div class="modal-overlay" id="victory-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title" id="victory-title">🎉 恭喜獲勝！</h2>
+                <button class="close-btn" data-close="victory-modal">&times;</button>
+            </div>
+            <p id="victory-desc" style="color:#cbd5e1; text-align:center; margin-bottom:8px;"></p>
+            <div class="share-canvas-wrap">
+                <canvas id="share-canvas" width="600" height="360"></canvas>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+                <button class="btn btn-gold" id="btn-download-card">💾 下載成就圖卡</button>
+                <button class="btn btn-success" id="btn-copy-share">📋 一鍵複製分享文字</button>
+                <button class="btn" id="btn-play-again">🔄 再玩一局</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 雲端排行榜與留言板彈窗 (Google 試算表 / GAS) -->
+    <div class="modal-overlay" id="cloud-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 class="modal-title">☁️ 雲端排行榜與留言板</h2>
+                <button class="close-btn" data-close="cloud-modal">&times;</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom:14px;">
+                <label class="form-label">🔗 Google Apps Script 部署網址（Web App URL）</label>
+                <div class="input-row">
+                    <input type="text" id="gas-url-input" class="text-input" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:0.85rem;">
+                    <button class="btn btn-gold" id="btn-save-gas-url">儲存</button>
+                    <button class="btn" id="btn-refresh-cloud">🔄</button>
+                </div>
+            </div>
+
+            <div class="segmented-grid" id="cloud-tabs" style="margin-bottom:14px;">
+                <button class="seg-btn active" data-tab="leaderboard">🏆 雲端排行榜</button>
+                <button class="seg-btn" data-tab="messages">💬 玩家留言板</button>
+            </div>
+
+            <!-- 排行榜區塊 -->
+            <div id="cloud-leaderboard-panel">
+                <div id="cloud-leaderboard-list" style="max-height:260px; overflow-y:auto;">
+                    <p style="color:#94a3b8; text-align:center; padding:18px 0;">請先設定 GAS 部署網址並點擊重新整理</p>
+                </div>
+            </div>
+
+            <!-- 留言板區塊 -->
+            <div id="cloud-messages-panel" style="display:none;">
+                <div class="input-row" style="margin-bottom:12px;">
+                    <input type="text" id="cloud-msg-input" class="text-input" maxlength="200" placeholder="留句話給大家吧...">
+                    <button class="btn btn-success" id="btn-send-msg">送出</button>
+                </div>
+                <div id="cloud-messages-list" style="max-height:220px; overflow-y:auto;">
+                    <p style="color:#94a3b8; text-align:center; padding:18px 0;">尚無留言或尚未連線至試算表</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        /* =========================================
+           1. 音效引擎 (Web Audio API 原生合成)
+           ========================================= */
+        const SoundFX = (() => {
+            let ctx = null;
+            let enabled = true;
+
+            function ensureCtx() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) ctx = new AudioCtx();
+                }
+                if (ctx && ctx.state === 'suspended') ctx.resume();
+            }
+
+            function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.15, delay = 0) {
+                if (!enabled) return;
+                try {
+                    ensureCtx();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + delay);
+                    osc.stop(ctx.currentTime + delay + duration);
+                } catch (e) {}
+            }
+
+            return {
+                toggle() {
+                    enabled = !enabled;
+                    return enabled;
+                },
+                click: () => playTone(620, 'triangle', 0.06, 0.08),
+                draw: () => {
+                    playTone(280, 'sine', 0.09, 0.12, 0);
+                    playTone(360, 'sine', 0.1, 0.1, 0.05);
+                },
+                place: () => {
+                    playTone(520, 'triangle', 0.08, 0.15, 0);
+                    playTone(780, 'sine', 0.12, 0.1, 0.04);
+                },
+                error: () => {
+                    playTone(200, 'sawtooth', 0.16, 0.12, 0);
+                    playTone(150, 'sawtooth', 0.18, 0.12, 0.1);
+                },
+                icebreak: () => {
+                    [523, 659, 784, 1046].forEach((f, i) => playTone(f, 'triangle', 0.22, 0.14, i * 0.08));
+                },
+                victory: () => {
+                    [523, 659, 784, 1046, 784, 1046].forEach((f, i) => playTone(f, 'triangle', 0.28, 0.16, i * 0.11));
+                }
+            };
+        })();
+
+        /* =========================================
+           2. 視覺特效引擎 (煙火/粒子特效)
+           ========================================= */
+        const FX = (() => {
+            const canvas = document.getElementById('fx-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let animating = false;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function burst(x, y, count = 40, colors = ['#facc15', '#38bdf8', '#fb7185', '#4ade80', '#c084fc']) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 2 + Math.random() * 6;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 2,
+                        size: 4 + Math.random() * 5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        life: 1,
+                        decay: 0.015 + Math.random() * 0.02
+                    });
+                }
+                if (!animating) loop();
+            }
+
+            function loop() {
+                animating = true;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles = particles.filter(p => p.life > 0);
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.15;
+                    p.life -= p.decay;
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                if (particles.length > 0) {
+                    requestAnimationFrame(loop);
+                } else {
+                    animating = false;
+                }
+            }
+
+            return {
+                confetti: () => {
+                    for (let i = 0; i < 4; i++) {
+                        setTimeout(() => {
+                            burst(Math.random() * canvas.width, Math.random() * canvas.height * 0.5, 45);
+                        }, i * 260);
+                    }
+                },
+                sparkleCenter: () => burst(canvas.width / 2, canvas.height / 2, 32, ['#fde047', '#f59e0b', '#ffffff'])
+            };
+        })();
+
+        /* =========================================
+           3. 常量與水果代號產生器
+           ========================================= */
+        const FRUIT_NAMES = [
+            "草莓派", "芒果冰", "蜜桃貓", "藍莓塔", "奇異果", "葡萄柚",
+            "百香果", "哈密瓜", "鳳梨酥", "水蜜桃", "蔓越莓", "蘋果糖",
+            "香蕉船", "荔枝冰", "火龍果", "櫻桃醬", "西瓜汁", "檸檬塔"
+        ];
+        function randomFruitName() {
+            return FRUIT_NAMES[Math.floor(Math.random() * FRUIT_NAMES.length)];
+        }
+        const COLORS = ['red', 'blue', 'orange', 'black'];
+        const DIFF_CONFIG = {
+            easy: { label: '初級', time: 90, aiSkill: 0.45 },
+            medium: { label: '中級', time: 60, aiSkill: 0.72 },
+            hard: { label: '高級', time: 40, aiSkill: 0.95 }
+        };
+        const STORAGE_KEY = 'rummikub_deluxe_records_v1';
+        const GAS_URL_KEY = 'rummikub_gas_webapp_url_v1';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzGYds7fEIBgak8lxdbXgN_zg5lPKSd-OE_aCz1VKI6GIfbYm-hKtv5eF_QbfGs0C8Y/exec';
+
+        function getGasUrl() {
+            return (localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL).trim();
+        }
+
+        /* =========================================
+           12. Google 試算表 (GAS) 同步：避開 CORS 錯誤
+           ========================================= */
+        async function postToGas(payload) {
+            const url = getGasUrl();
+            if (!url) return false;
+            try {
+                // 使用 text/plain 可避免瀏覽器發送 CORS 預檢 (OPTIONS) 請求
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                return true;
+            } catch (err) {
+                console.warn('GAS 寫入失敗:', err);
+                return false;
+            }
+        }
+
+        async function fetchCloudData() {
+            const url = getGasUrl();
+            const lbEl = document.getElementById('cloud-leaderboard-list');
+            const msgEl = document.getElementById('cloud-messages-list');
+            if (!url) {
+                lbEl.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:18px 0;">請先輸入並儲存 Google Apps Script 部署網址</p>';
+                msgEl.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:18px 0;">請先輸入並儲存 Google Apps Script 部署網址</p>';
+                return;
+            }
+            lbEl.innerHTML = '<p style="color:#fde047; text-align:center; padding:18px 0;">讀取雲端排行榜中...</p>';
+            msgEl.innerHTML = '<p style="color:#fde047; text-align:center; padding:18px 0;">讀取雲端留言中...</p>';
+            try {
+                const res = await fetch(`${url}?action=all&t=${Date.now()}`, { method: 'GET' });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || '讀取失敗');
+
+                // 渲染排行榜
+                const lb = data.leaderboard || [];
+                if (lb.length === 0) {
+                    lbEl.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:18px 0;">試算表目前尚無成績紀錄</p>';
+                } else {
+                    lbEl.innerHTML = lb.map((r, i) => `
+                        <div class="record-item">
+                            <div>
+                                <strong style="color:#fde047;">#${i + 1} ${escapeHtml(r.name)}</strong>
+                                <span style="color:#94a3b8; font-size:0.78rem;"> · ${escapeHtml(r.mode)} / ${escapeHtml(r.diff)}</span>
+                            </div>
+                            <div style="color:#cbd5e1; font-size:0.78rem;">${escapeHtml(String(r.time || '').slice(0, 16))}</div>
+                        </div>
+                    `).join('');
+                }
+
+                // 渲染留言板
+                const msgs = data.messages || [];
+                if (msgs.length === 0) {
+                    msgEl.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:18px 0;">目前尚無留言，來當第一個留言的人吧！</p>';
+                } else {
+                    msgEl.innerHTML = msgs.map(m => `
+                        <div class="record-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+                            <div style="width:100%; display:flex; justify-content:space-between; font-size:0.8rem;">
+                                <strong style="color:#fde047;">🍓 ${escapeHtml(m.name)}</strong>
+                                <span style="color:#94a3b8;">${escapeHtml(String(m.time || '').slice(0, 16))}</span>
+                            </div>
+                            <div style="color:#f8fafc; font-size:0.9rem; word-break:break-word;">${escapeHtml(m.message)}</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                lbEl.innerHTML = '<p style="color:#f87171; text-align:center; padding:18px 0;">無法連線至試算表，請確認網址與部署權限（任何人）</p>';
+                msgEl.innerHTML = '<p style="color:#f87171; text-align:center; padding:18px 0;">無法讀取留言板，請確認網址與部署權限（任何人）</p>';
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 2300);
+        }
+
+        /* =========================================
+           4. 遊戲狀態管理
+           ========================================= */
+        let state = {
+            mode: 'single',
+            diff: 'medium',
+            pool: [],
+            board: [], // array of melds (each meld is array of tiles)
+            players: [],
+            currentPlayerIndex: 0,
+            selectedIds: new Set(),
+            turnSnapshot: null, // 用於還原回合
+            turnPointsPlayed: 0,
+            hasPlayedThisTurn: false,
+            timer: 60,
+            timerId: null,
+            gameOver: false,
+            lastWinner: null
+        };
+
+        let tileUid = 1;
+        function createDeck() {
+            const deck = [];
+            for (let copy = 0; copy < 2; copy++) {
+                for (const color of COLORS) {
+                    for (let num = 1; num <= 13; num++) {
+                        deck.push({ id: tileUid++, color, num, isJoker: false });
+                    }
+                }
+            }
+            deck.push({ id: tileUid++, color: 'joker', num: 0, isJoker: true });
+            deck.push({ id: tileUid++, color: 'joker', num: 0, isJoker: true });
+            // 洗牌
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        /* =========================================
+           5. 拉密核心驗證演算法
+           ========================================= */
+        function isValidGroup(tiles) {
+            if (tiles.length < 3 || tiles.length > 4) return false;
+            const normals = tiles.filter(t => !t.isJoker);
+            if (normals.length === 0) return true;
+            const num = normals[0].num;
+            const seenColors = new Set();
+            for (const t of normals) {
+                if (t.num !== num) return false;
+                if (seenColors.has(t.color)) return false;
+                seenColors.add(t.color);
+            }
+            return true;
+        }
+
+        function isValidRun(tiles) {
+            if (tiles.length < 3 || tiles.length > 13) return false;
+            const normals = tiles.filter(t => !t.isJoker);
+            const jokers = tiles.length - normals.length;
+            if (normals.length === 0) return true;
+            const color = normals[0].color;
+            const nums = [];
+            for (const t of normals) {
+                if (t.color !== color) return false;
+                nums.push(t.num);
+            }
+            nums.sort((a, b) => a - b);
+            // 不可有重複數字
+            for (let i = 1; i < nums.length; i++) {
+                if (nums[i] === nums[i - 1]) return false;
+            }
+            let gaps = 0;
+            for (let i = 1; i < nums.length; i++) {
+                gaps += (nums[i] - nums[i - 1] - 1);
+            }
+            return gaps <= jokers;
+        }
+
+        function isValidMeld(tiles) {
+            return isValidGroup(tiles) || isValidRun(tiles);
+        }
+
+        function meldValue(tiles) {
+            // 計算破冰點數 (鬼牌依補位數值估算，預設 10 避免低估)
+            if (isValidGroup(tiles)) {
+                const normal = tiles.find(t => !t.isJoker);
+                return normal ? normal.num * tiles.length : tiles.length * 10;
+            }
+            if (isValidRun(tiles)) {
+                const normals = tiles.filter(t => !t.isJoker).sort((a, b) => a.num - b.num);
+                if (normals.length === 0) return tiles.length * 10;
+                const minNum = normals[0].num;
+                const maxNum = normals[normals.length - 1].num;
+                const jokers = tiles.length - normals.length;
+                const span = maxNum - minNum + 1;
+                const extra = jokers - (span - normals.length);
+                let start = Math.max(1, minNum - extra);
+                let sum = 0;
+                for (let i = 0; i < tiles.length; i++) sum += start + i;
+                return sum;
+            }
+            return tiles.reduce((s, t) => s + (t.isJoker ? 0 : t.num), 0);
+        }
+
+        function sortTilesForRun(tiles) {
+            const normals = tiles.filter(t => !t.isJoker).sort((a, b) => a.num - b.num);
+            const jokers = tiles.filter(t => t.isJoker);
+            if (!isValidRun(tiles) || normals.length === 0) return [...tiles];
+            const result = [];
+            let jIdx = 0;
+            for (let i = 0; i < normals.length; i++) {
+                if (i > 0) {
+                    const gap = normals[i].num - normals[i - 1].num - 1;
+                    for (let g = 0; g < gap && jIdx < jokers.length; g++) {
+                        result.push(jokers[jIdx++]);
+                    }
+                }
+                result.push(normals[i]);
+            }
+            while (jIdx < jokers.length) result.push(jokers[jIdx++]);
+            return result;
+        }
+
+        /* =========================================
+           6. 介面渲染
+           ========================================= */
+        function renderTileElement(tile, isSelected = false, isNew = false) {
+            const el = document.createElement('div');
+            el.className = `tile ${tile.isJoker ? 'joker' : tile.color}${isSelected ? ' selected' : ''}${isNew ? ' new-turn' : ''}`;
+            el.textContent = tile.isJoker ? '🃏' : tile.num;
+            el.dataset.id = tile.id;
+            return el;
+        }
+
+        function renderAll() {
+            // 玩家狀態列
+            const playersBar = document.getElementById('players-bar');
+            playersBar.innerHTML = '';
+            state.players.forEach((p, idx) => {
+                const pill = document.createElement('div');
+                pill.className = `player-pill${idx === state.currentPlayerIndex ? ' active' : ''}`;
+                pill.innerHTML = `
+                    <div class="player-info">
+                        <div class="player-name">${p.isAI ? '🤖' : '👤'} ${p.name}</div>
+                        <span class="player-badge${p.icebroken ? ' icebroken' : ''}">
+                            ${p.icebroken ? '✅ 已破冰' : '🧊 待破冰(30點)'}
+                        </span>
+                    </div>
+                    <div class="player-count">${p.hand.length}</div>
+                `;
+                playersBar.appendChild(pill);
+            });
+
+            const curr = state.players[state.currentPlayerIndex];
+            document.getElementById('turn-indicator').innerHTML =
+                `輪到：<strong style="color:#fde047;">${curr.name}</strong>${curr.isAI ? ' (思考中...)' : ''}`;
+            document.getElementById('pool-count').textContent = state.pool.length;
+            document.getElementById('turn-timer').textContent = state.timer;
+
+            // 桌面牌區
+            const boardEl = document.getElementById('board-area');
+            boardEl.innerHTML = '';
+            if (state.board.length === 0) {
+                boardEl.innerHTML = '<div class="board-empty">桌面尚無牌組。選出 3 張以上的「順子」或「群組」（首次出牌總和需 ≥ 30 點破冰）！</div>';
+            } else {
+                state.board.forEach((meld, mIdx) => {
+                    const groupEl = document.createElement('div');
+                    groupEl.className = `meld-group${isValidMeld(meld) ? '' : ' invalid'}`;
+                    groupEl.title = '點擊可將已選取的手牌接龍至此牌組';
+                    groupEl.addEventListener('click', () => handleExtendMeld(mIdx));
+                    meld.forEach(t => {
+                        groupEl.appendChild(renderTileElement(t, false, t._newThisTurn));
+                    });
+                    boardEl.appendChild(groupEl);
+                });
+            }
+
+            // 手牌區 (若目前是 AI，顯示提示；多人則顯示當前玩家手牌)
+            const rackEl = document.getElementById('rack-tiles');
+            const rackTitle = document.getElementById('rack-title');
+            rackEl.innerHTML = '';
+            if (curr.isAI) {
+                rackTitle.textContent = `🤖 ${curr.name} 正在思考出牌策略...`;
+                rackEl.innerHTML = '<span style="color:#cbd5e1; font-size:0.9rem;">AI 操作中，請稍候...</span>';
+            } else {
+                rackTitle.textContent = `🎴 ${curr.name} 的手牌（剩 ${curr.hand.length} 張，點擊選牌）`;
+                curr.hand.forEach(t => {
+                    const el = renderTileElement(t, state.selectedIds.has(t.id));
+                    el.addEventListener('click', () => {
+                        SoundFX.click();
+                        if (state.selectedIds.has(t.id)) state.selectedIds.delete(t.id);
+                        else state.selectedIds.add(t.id);
+                        renderAll();
+                    });
+                    rackEl.appendChild(el);
+                });
+            }
+
+            const isHuman = !curr.isAI && !state.gameOver;
+            document.getElementById('btn-play-meld').disabled = !isHuman || state.selectedIds.size < 3;
+            document.getElementById('btn-end-turn').disabled = !isHuman || !state.hasPlayedThisTurn;
+            document.getElementById('btn-draw-tile').disabled = !isHuman || state.hasPlayedThisTurn;
+            document.getElementById('btn-undo-turn').disabled = !isHuman || !state.hasPlayedThisTurn;
+        }
+
+        /* =========================================
+           7. 回合流程控制
+           ========================================= */
+        function startGame() {
+            const p1Name = document.getElementById('player-name-input').value.trim() || randomFruitName();
+            document.getElementById('player-name-input').value = p1Name;
+
+            const p2Name = document.getElementById('player2-name-input').value.trim() || randomFruitName();
+            document.getElementById('player2-name-input').value = p2Name;
+
+            state.pool = createDeck();
+            state.board = [];
+            state.selectedIds.clear();
+            state.gameOver = false;
+            state.currentPlayerIndex = 0;
+
+            if (state.mode === 'single') {
+                const used = new Set([p1Name]);
+                const aiNames = [];
+                while (aiNames.length < 3) {
+                    const n = randomFruitName();
+                    if (!used.has(n)) { used.add(n); aiNames.push(n); }
+                }
+                state.players = [
+                    { name: p1Name, isAI: false, hand: [], icebroken: false },
+                    ...aiNames.map(n => ({ name: n, isAI: true, hand: [], icebroken: false }))
+                ];
+            } else {
+                state.players = [
+                    { name: p1Name, isAI: false, hand: [], icebroken: false },
+                    { name: p2Name, isAI: false, hand: [], icebroken: false }
+                ];
+            }
+
+            // 每人發 14 張牌
+            for (const p of state.players) {
+                p.hand = state.pool.splice(0, 14);
+                sortHand(p.hand, 'color');
+            }
+
+            document.getElementById('lobby-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            document.getElementById('btn-home').style.display = 'inline-flex';
+
+            SoundFX.draw();
+            beginTurn();
+        }
+
+        function saveTurnSnapshot() {
+            state.turnSnapshot = {
+                board: JSON.parse(JSON.stringify(state.board)),
+                hand: JSON.parse(JSON.stringify(state.players[state.currentPlayerIndex].hand)),
+                icebroken: state.players[state.currentPlayerIndex].icebroken
+            };
+        }
+
+        function beginTurn() {
+            state.selectedIds.clear();
+            state.turnPointsPlayed = 0;
+            state.hasPlayedThisTurn = false;
+            // 清除上一回合的標記
+            state.board.forEach(m => m.forEach(t => delete t._newThisTurn));
+            saveTurnSnapshot();
+
+            state.timer = DIFF_CONFIG[state.diff].time;
+            clearInterval(state.timerId);
+            state.timerId = setInterval(() => {
+                if (state.gameOver) return;
+                state.timer--;
+                document.getElementById('turn-timer').textContent = state.timer;
+                if (state.timer <= 0) {
+                    clearInterval(state.timerId);
+                    if (!state.players[state.currentPlayerIndex].isAI) {
+                        showToast('⏰ 時間到！自動摸牌並換下一位');
+                        drawAndNextTurn();
+                    }
+                }
+            }, 1000);
+
+            renderAll();
+
+            const curr = state.players[state.currentPlayerIndex];
+            if (curr.isAI) {
+                setTimeout(() => runAITurn(), 950);
+            }
+        }
+
+        function nextTurn() {
+            clearInterval(state.timerId);
+            const curr = state.players[state.currentPlayerIndex];
+            if (curr.hand.length === 0) {
+                handleVictory(curr);
+                return;
+            }
+            state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+            beginTurn();
+        }
+
+        function drawAndNextTurn() {
+            const curr = state.players[state.currentPlayerIndex];
+            if (state.pool.length > 0) {
+                const tile = state.pool.pop();
+                curr.hand.push(tile);
+                SoundFX.draw();
+                showToast(`${curr.name} 摸了 1 張牌`);
+            } else {
+                showToast('牌堆已空，跳過摸牌');
+            }
+            nextTurn();
+        }
+
+        /* =========================================
+           8. 玩家操作
+           ========================================= */
+        function handlePlayNewMeld() {
+            const curr = state.players[state.currentPlayerIndex];
+            const selected = curr.hand.filter(t => state.selectedIds.has(t.id));
+            if (!isValidMeld(selected)) {
+                SoundFX.error();
+                showToast('❌ 牌組不合法！需為 3 張以上的同色順子或同數異色群組');
+                return;
+            }
+            const arranged = sortTilesForRun(selected);
+            arranged.forEach(t => t._newThisTurn = true);
+            const pts = meldValue(arranged);
+
+            curr.hand = curr.hand.filter(t => !state.selectedIds.has(t.id));
+            state.board.push(arranged);
+            state.selectedIds.clear();
+            state.hasPlayedThisTurn = true;
+            state.turnPointsPlayed += pts;
+
+            if (!curr.icebroken && state.turnPointsPlayed >= 30) {
+                SoundFX.icebreak();
+                FX.sparkleCenter();
+                showToast(`🎉 破冰成功！本回合共 ${state.turnPointsPlayed} 點`);
+            } else {
+                SoundFX.place();
+                showToast(`✨ 打出牌組 (${pts} 點)`);
+            }
+            renderAll();
+        }
+
+        function handleExtendMeld(meldIndex) {
+            const curr = state.players[state.currentPlayerIndex];
+            if (curr.isAI || state.selectedIds.size === 0) return;
+            if (!curr.icebroken && state.turnPointsPlayed < 30) {
+                SoundFX.error();
+                showToast('🧊 必須先破冰（累計 30 點新牌組）才能接龍桌面牌組！');
+                return;
+            }
+            const selected = curr.hand.filter(t => state.selectedIds.has(t.id));
+            const target = state.board[meldIndex];
+            const combined = [...target, ...selected];
+            if (!isValidMeld(combined)) {
+                SoundFX.error();
+                showToast('❌ 接龍後無法組成合法牌組');
+                return;
+            }
+            selected.forEach(t => t._newThisTurn = true);
+            state.board[meldIndex] = sortTilesForRun(combined);
+            curr.hand = curr.hand.filter(t => !state.selectedIds.has(t.id));
+            state.selectedIds.clear();
+            state.hasPlayedThisTurn = true;
+            SoundFX.place();
+            showToast('🔗 成功接龍牌組！');
+            renderAll();
+        }
+
+        function handleEndTurn() {
+            const curr = state.players[state.currentPlayerIndex];
+            if (!curr.icebroken) {
+                if (state.turnPointsPlayed < 30) {
+                    SoundFX.error();
+                    showToast(`🧊 破冰失敗！目前只有 ${state.turnPointsPlayed} 點，需要 ≥ 30 點或按「還原此回合」`);
+                    return;
+                }
+                curr.icebroken = true;
+            }
+            nextTurn();
+        }
+
+        function handleUndoTurn() {
+            if (!state.turnSnapshot) return;
+            const curr = state.players[state.currentPlayerIndex];
+            state.board = JSON.parse(JSON.stringify(state.turnSnapshot.board));
+            curr.hand = JSON.parse(JSON.stringify(state.turnSnapshot.hand));
+            curr.icebroken = state.turnSnapshot.icebroken;
+            state.selectedIds.clear();
+            state.hasPlayedThisTurn = false;
+            state.turnPointsPlayed = 0;
+            SoundFX.click();
+            showToast('↩ 已還原至本回合開始狀態');
+            renderAll();
+        }
+
+        function sortHand(hand, by) {
+            const colorOrder = { red: 0, blue: 1, orange: 2, black: 3, joker: 4 };
+            hand.sort((a, b) => {
+                if (by === 'color') {
+                    return (colorOrder[a.color] - colorOrder[b.color]) || (a.num - b.num);
+                }
+                return (a.num - b.num) || (colorOrder[a.color] - colorOrder[b.color]);
+            });
+        }
+
+        /* =========================================
+           9. AI 選手邏輯 (依難度調整)
+           ========================================= */
+        function findPossibleMelds(hand) {
+            const melds = [];
+            const normals = hand.filter(t => !t.isJoker);
+            // 1. 尋找群組
+            for (let num = 1; num <= 13; num++) {
+                const byColor = new Map();
+                for (const t of normals) {
+                    if (t.num === num && !byColor.has(t.color)) byColor.set(t.color, t);
+                }
+                if (byColor.size >= 3) melds.push(Array.from(byColor.values()));
+            }
+            // 2. 尋找順子
+            for (const color of COLORS) {
+                const list = normals.filter(t => t.color === color).sort((a, b) => a.num - b.num);
+                const uniq = [];
+                for (const t of list) {
+                    if (uniq.length === 0 || uniq[uniq.length - 1].num !== t.num) uniq.push(t);
+                }
+                let run = [];
+                for (let i = 0; i < uniq.length; i++) {
+                    if (run.length === 0 || uniq[i].num === run[run.length - 1].num + 1) {
+                        run.push(uniq[i]);
+                    } else {
+                        if (run.length >= 3) melds.push([...run]);
+                        run = [uniq[i]];
+                    }
+                }
+                if (run.length >= 3) melds.push([...run]);
+            }
+            return melds.sort((a, b) => meldValue(b) - meldValue(a));
+        }
+
+        function runAITurn() {
+            if (state.gameOver) return;
+            const curr = state.players[state.currentPlayerIndex];
+            const skill = DIFF_CONFIG[state.diff].aiSkill;
+            const candidates = findPossibleMelds(curr.hand);
+            let played = false;
+
+            if (!curr.icebroken) {
+                const chosen = [];
+                const usedIds = new Set();
+                let sum = 0;
+                for (const m of candidates) {
+                    if (m.some(t => usedIds.has(t.id))) continue;
+                    chosen.push(m);
+                    m.forEach(t => usedIds.add(t.id));
+                    sum += meldValue(m);
+                    if (sum >= 30) break;
+                }
+                if (sum >= 30 && Math.random() <= skill) {
+                    chosen.forEach(m => {
+                        m.forEach(t => t._newThisTurn = true);
+                        state.board.push(m);
+                        curr.hand = curr.hand.filter(t => !usedIds.has(t.id));
+                    });
+                    curr.icebroken = true;
+                    played = true;
+                    SoundFX.icebreak();
+                    showToast(`🤖 ${curr.name} 破冰成功 (${sum} 點)！`);
+                }
+            } else {
+                // 出新牌組
+                if (candidates.length > 0 && Math.random() <= skill) {
+                    const m = candidates[0];
+                    m.forEach(t => t._newThisTurn = true);
+                    const ids = new Set(m.map(t => t.id));
+                    state.board.push(m);
+                    curr.hand = curr.hand.filter(t => !ids.has(t.id));
+                    played = true;
+                    SoundFX.place();
+                    showToast(`🤖 ${curr.name} 打出了新牌組`);
+                } else if (state.diff !== 'easy') {
+                    // 嘗試接龍
+                    for (let i = curr.hand.length - 1; i >= 0; i--) {
+                        const tile = curr.hand[i];
+                        for (let mIdx = 0; mIdx < state.board.length; mIdx++) {
+                            const combined = [...state.board[mIdx], tile];
+                            if (isValidMeld(combined)) {
+                                tile._newThisTurn = true;
+                                state.board[mIdx] = sortTilesForRun(combined);
+                                curr.hand.splice(i, 1);
+                                played = true;
+                                SoundFX.place();
+                                showToast(`🤖 ${curr.name} 接龍了一張牌`);
+                                break;
+                            }
+                        }
+                        if (played) break;
+                    }
+                }
+            }
+
+            if (played) {
+                renderAll();
+                setTimeout(() => nextTurn(), 650);
+            } else {
+                drawAndNextTurn();
+            }
+        }
+
+        /* =========================================
+           10. 勝利結算、戰績紀錄與一鍵分享成就圖卡
+           ========================================= */
+        function getRecords() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRecord(entry) {
+            const list = getRecords();
+            list.unshift(entry);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+        }
+
+        function renderRecordsModal() {
+            const list = getRecords();
+            const container = document.getElementById('records-list');
+            if (list.length === 0) {
+                container.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:24px 0;">尚無戰績紀錄，快來開一局吧！</p>';
+                return;
+            }
+            container.innerHTML = list.map(r => `
+                <div class="record-item">
+                    <div>
+                        <strong>${r.winner}</strong>
+                        <span style="color:#94a3b8; font-size:0.8rem;"> · ${r.modeLabel} / ${r.diffLabel}</span>
+                    </div>
+                    <div style="color:#fde047; font-size:0.82rem;">${r.date}</div>
+                </div>
+            `).join('');
+        }
+
+        function drawShareCard(winnerName, modeLabel, diffLabel) {
+            const canvas = document.getElementById('share-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+
+            // 背景漸層
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(0.5, '#1e3a5f');
+            grad.addColorStop(1, '#14532d');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // 金邊外框
+            ctx.strokeStyle = '#f5c542';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(18, 18, w - 36, h - 36);
+
+            // 標題
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 34px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏆 Rummikub 拉密榮耀成就', w / 2, 86);
+
+            // 獲勝者
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 46px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            ctx.fillText(winnerName, w / 2, 168);
+
+            // 副標題
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '22px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            ctx.fillText(`模式：${modeLabel}  |  難度：${diffLabel}`, w / 2, 224);
+
+            // 裝飾數字牌
+            const sample = [
+                { n: '7', c: '#dc2626', x: 195 },
+                { n: '8', c: '#2563eb', x: 265 },
+                { n: '9', c: '#ea580c', x: 335 }
+            ];
+            sample.forEach(s => {
+                ctx.fillStyle = '#fffdf9';
+                ctx.beginPath();
+                ctx.roundRect(s.x, 250, 52, 68, 8);
+                ctx.fill();
+                ctx.fillStyle = s.c;
+                ctx.font = 'bold 34px sans-serif';
+                ctx.fillText(s.n, s.x + 26, 296);
+            });
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '15px sans-serif';
+            ctx.fillText(new Date().toLocaleString('zh-TW'), w / 2, 336);
+        }
+
+        function handleVictory(winner) {
+            state.gameOver = true;
+            state.lastWinner = winner.name;
+            clearInterval(state.timerId);
+            SoundFX.victory();
+            FX.confetti();
+
+            const modeLabel = state.mode === 'single' ? '單人對戰 AI' : '多人同機對戰';
+            const diffLabel = DIFF_CONFIG[state.diff].label;
+
+            saveRecord({
+                winner: winner.name,
+                modeLabel,
+                diffLabel,
+                date: new Date().toLocaleDateString('zh-TW')
+            });
+
+            // 若有設定 GAS URL，自動將成績寫入 Google 試算表
+            if (getGasUrl()) {
+                postToGas({
+                    type: 'record',
+                    name: winner.name,
+                    mode: modeLabel,
+                    diff: diffLabel,
+                    left: winner.hand ? winner.hand.length : 0,
+                    result: '勝利'
+                }).then(ok => {
+                    if (ok) showToast('☁️ 成績已同步寫入 Google 試算表！');
+                });
+            }
+
+            document.getElementById('victory-title').textContent = `🎉 恭喜 ${winner.name} 獲勝！`;
+            document.getElementById('victory-desc').textContent = `${modeLabel}（${diffLabel}）已完賽，快來下載或分享你的成就圖卡！`;
+            drawShareCard(winner.name, modeLabel, diffLabel);
+            document.getElementById('victory-modal').classList.add('show');
+        }
+
+        /* =========================================
+           11. 事件綁定
+           ========================================= */
+        document.getElementById('player-name-input').value = randomFruitName();
+        document.getElementById('player2-name-input').value = randomFruitName();
+
+        document.getElementById('btn-random-name').addEventListener('click', () => {
+            SoundFX.click();
+            document.getElementById('player-name-input').value = randomFruitName();
+        });
+        document.getElementById('btn-random-name-p2').addEventListener('click', () => {
+            SoundFX.click();
+            document.getElementById('player2-name-input').value = randomFruitName();
+        });
+
+        document.querySelectorAll('#mode-selector .seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                SoundFX.click();
+                document.querySelectorAll('#mode-selector .seg-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.mode = btn.dataset.mode;
+                document.getElementById('p2-name-group').style.display = state.mode === 'multi' ? 'block' : 'none';
+            });
+        });
+
+        document.querySelectorAll('#diff-selector .seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                SoundFX.click();
+                document.querySelectorAll('#diff-selector .seg-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.diff = btn.dataset.diff;
+            });
+        });
+
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
+        document.getElementById('btn-play-meld').addEventListener('click', handlePlayNewMeld);
+        document.getElementById('btn-end-turn').addEventListener('click', handleEndTurn);
+        document.getElementById('btn-draw-tile').addEventListener('click', drawAndNextTurn);
+        document.getElementById('btn-undo-turn').addEventListener('click', handleUndoTurn);
+
+        document.getElementById('btn-sort-color').addEventListener('click', () => {
+            SoundFX.click();
+            sortHand(state.players[state.currentPlayerIndex].hand, 'color');
+            renderAll();
+        });
+        document.getElementById('btn-sort-num').addEventListener('click', () => {
+            SoundFX.click();
+            sortHand(state.players[state.currentPlayerIndex].hand, 'num');
+            renderAll();
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+            const on = SoundFX.toggle();
+            e.target.textContent = on ? '🔊 音效開' : '🔇 音效關';
+        });
+
+        document.getElementById('btn-rules').addEventListener('click', () => {
+            SoundFX.click();
+            document.getElementById('rules-modal').classList.add('show');
+        });
+
+        document.getElementById('btn-records').addEventListener('click', () => {
+            SoundFX.click();
+            renderRecordsModal();
+            document.getElementById('records-modal').classList.add('show');
+        });
+
+        document.getElementById('btn-clear-records').addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            renderRecordsModal();
+            showToast('🗑 已清空戰績紀錄');
+        });
+
+        document.getElementById('btn-open-share-from-records').addEventListener('click', () => {
+            document.getElementById('records-modal').classList.remove('show');
+            const name = document.getElementById('player-name-input').value.trim() || randomFruitName();
+            const modeLabel = state.mode === 'single' ? '單人對戰 AI' : '多人同機對戰';
+            const diffLabel = DIFF_CONFIG[state.diff].label;
+            drawShareCard(state.lastWinner || name, modeLabel, diffLabel);
+            document.getElementById('victory-title').textContent = '📸 我的拉密成就圖卡';
+            document.getElementById('victory-desc').textContent = '下載圖卡或複製文字，立即與朋友分享！';
+            document.getElementById('victory-modal').classList.add('show');
+        });
+
+        document.getElementById('btn-download-card').addEventListener('click', () => {
+            const canvas = document.getElementById('share-canvas');
+            const link = document.createElement('a');
+            link.download = `Rummikub_成就圖卡_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('💾 成就圖卡已下載！');
+        });
+
+        document.getElementById('btn-copy-share').addEventListener('click', () => {
+            const winner = state.lastWinner || document.getElementById('player-name-input').value.trim() || '拉密高手';
+            const text = `🏆 我在《Rummikub 拉密豪華版》中獲勝了！\n👤 選手：${winner}\n🔥 難度：${DIFF_CONFIG[state.diff].label}\n快來挑戰我吧！`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('📋 已複製分享文字到剪貼簿！');
+        });
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            document.getElementById('victory-modal').classList.remove('show');
+            startGame();
+        });
+
+        document.getElementById('btn-home').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('lobby-screen').style.display = 'flex';
+            document.getElementById('btn-home').style.display = 'none';
+        });
+
+        document.querySelectorAll('.close-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById(btn.dataset.close).classList.remove('show');
+            });
+        });
+
+        /* =========================================
+           13. 雲端排行榜與留言板事件綁定
+           ========================================= */
+        document.getElementById('gas-url-input').value = getGasUrl();
+
+        document.getElementById('btn-cloud').addEventListener('click', () => {
+            SoundFX.click();
+            document.getElementById('gas-url-input').value = getGasUrl();
+            document.getElementById('cloud-modal').classList.add('show');
+            if (getGasUrl()) fetchCloudData();
+        });
+
+        document.getElementById('btn-save-gas-url').addEventListener('click', () => {
+            const url = document.getElementById('gas-url-input').value.trim();
+            localStorage.setItem(GAS_URL_KEY, url);
+            SoundFX.click();
+            showToast(url ? '✅ 已儲存 GAS 網址並開始連線' : '已清除 GAS 網址');
+            fetchCloudData();
+        });
+
+        document.getElementById('btn-refresh-cloud').addEventListener('click', () => {
+            SoundFX.click();
+            fetchCloudData();
+        });
+
+        document.querySelectorAll('#cloud-tabs .seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                SoundFX.click();
+                document.querySelectorAll('#cloud-tabs .seg-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.dataset.tab;
+                document.getElementById('cloud-leaderboard-panel').style.display = tab === 'leaderboard' ? 'block' : 'none';
+                document.getElementById('cloud-messages-panel').style.display = tab === 'messages' ? 'block' : 'none';
+            });
+        });
+
+        document.getElementById('btn-send-msg').addEventListener('click', async () => {
+            const url = getGasUrl();
+            if (!url) {
+                SoundFX.error();
+                showToast('請先輸入並儲存 GAS 部署網址');
+                return;
+            }
+            const input = document.getElementById('cloud-msg-input');
+            const message = input.value.trim();
+            if (!message) return;
+            const name = document.getElementById('player-name-input').value.trim() || '匿名水果';
+            SoundFX.click();
+            const ok = await postToGas({ type: 'message', name, message });
+            if (ok) {
+                input.value = '';
+                showToast('💬 留言已送出！');
+                setTimeout(fetchCloudData, 800);
+            } else {
+                SoundFX.error();
+                showToast('留言送出失敗，請檢查網址');
+            }
+        });
+    </script>
+</body>
+</html>
