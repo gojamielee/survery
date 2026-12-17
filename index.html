@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RICH ROSE｜微光尋覓：你的命定燭光與燭台</title>
+  <style>
+    /* 全域變數與主題色彩 */
+    :root {
+      --bg-dark: #14110f;
+      --bg-warm: #241b15;
+      --card-bg: rgba(38, 30, 24, 0.78);
+      --border-gold: rgba(232, 185, 114, 0.28);
+      --accent-gold: #e8b972;
+      --accent-amber: #ffae42;
+      --text-main: #f7efe6;
+      --text-muted: #c2b2a3;
+      --radius-lg: 24px;
+      --radius-md: 14px;
+      --transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at 50% 15%, #3a2a1d 0%, var(--bg-warm) 42%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* 背景柔和漂浮光點 */
+    .ambient-glow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bokeh {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 195, 105, 0.22) 0%, rgba(255, 174, 66, 0) 70%);
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+      20% { opacity: 0.7; }
+      80% { opacity: 0.4; }
+      100% { transform: translateY(-15vh) scale(1.25); opacity: 0; }
+    }
+
+    /* 主容器 */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      padding: 36px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    /* 品牌標頭 */
+    .brand-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      border: 1px solid var(--border-gold);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      color: #fff6ea;
+    }
+
+    .subtitle {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 28px;
+    }
+
+    /* 畫面切換 */
+    .screen {
+      display: none;
+      animation: fadeIn 0.55s ease forwards;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 進度條 */
+    .progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c98a3f, var(--accent-gold));
+      border-radius: 999px;
+      transition: width 0.45s ease;
+    }
+
+    .question-meta {
+      font-size: 0.82rem;
+      color: var(--accent-gold);
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .question-title {
+      font-size: 1.28rem;
+      line-height: 1.5;
+      margin-bottom: 24px;
+      font-weight: 500;
+    }
+
+    /* 選項卡片 */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .option-btn {
+      background: rgba(255, 245, 232, 0.04);
+      border: 1px solid rgba(232, 185, 114, 0.22);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      color: var(--text-main);
+      font-size: 0.96rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: var(--transition);
+      width: 100%;
+    }
+
+    .option-btn:hover,
+    .option-btn:focus-visible {
+      background: rgba(232, 185, 114, 0.14);
+      border-color: var(--accent-gold);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .option-icon {
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(232, 185, 114, 0.12);
+    }
+
+    /* 主要按鈕 */
+    .btn-primary {
+      background: linear-gradient(135deg, #d89c4f, #f0c987);
+      color: #21160d;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 36px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(232, 185, 114, 0.32);
+      transition: var(--transition);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 32px rgba(232, 185, 114, 0.48);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid rgba(232, 185, 114, 0.35);
+      border-radius: 999px;
+      padding: 11px 24px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-main);
+      border-color: var(--accent-gold);
+      background: rgba(232, 185, 114, 0.08);
+    }
+
+    /* 原生 CSS 互動蠟燭舞台 */
+    .candle-stage {
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      margin: 12px auto 26px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .halo {
+      position: absolute;
+      bottom: 65px;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 196, 98, 0.45) 0%, rgba(255, 150, 40, 0.08) 45%, rgba(255, 150, 40, 0) 75%);
+      opacity: 0.9;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      pointer-events: none;
+    }
+
+    .halo.unlit {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+
+    .candle-assembly {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+    }
+
+    /* 火焰 */
+    .flame-wrap {
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: -3px;
+      transition: opacity 0.4s ease;
+    }
+
+    .flame-wrap.unlit {
+      opacity: 0;
+    }
+
+    .flame {
+      width: 18px;
+      height: 36px;
+      background: radial-gradient(ellipse at 50% 75%, #ffffff 0%, #fff0a8 28%, #ffae34 65%, rgba(255, 102, 0, 0.2) 100%);
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      box-shadow: 0 0 18px rgba(255, 190, 80, 0.95), 0 0 38px rgba(255, 140, 30, 0.6);
+      transform-origin: center bottom;
+      animation: flicker 2.1s infinite ease-in-out alternate;
+    }
+
+    @keyframes flicker {
+      0% { transform: scale(1, 1) rotate(-1.5deg); }
+      25% { transform: scale(0.95, 1.07) rotate(1.2deg); }
+      50% { transform: scale(1.04, 0.96) rotate(-0.8deg); }
+      75% { transform: scale(0.98, 1.05) rotate(1.6deg); }
+      100% { transform: scale(1.02, 0.98) rotate(-1deg); }
+    }
+
+    .wick {
+      width: 3px;
+      height: 9px;
+      background: #3d332a;
+      border-radius: 2px;
+    }
+
+    /* 石蠟燭體 (尺寸會由 JS 動態調整) */
+    .wax-body {
+      width: 68px;
+      height: 92px;
+      border-radius: 10px 10px 6px 6px;
+      background: linear-gradient(180deg, #fff5dc 0%, #f1dcb0 50%, #d9b882 100%);
+      box-shadow: inset 0 8px 18px rgba(255, 215, 130, 0.7), inset -8px 0 16px rgba(120, 82, 40, 0.25), 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: all 0.5s ease;
+    }
+
+    .wax-body.unlit {
+      background: linear-gradient(180deg, #dfd4c3 0%, #c9bca9 100%);
+      box-shadow: inset -8px 0 16px rgba(60, 48, 36, 0.25), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 燭台底座 (樣式會由 JS 動態切換) */
+    .holder-base {
+      margin-top: -12px;
+      position: relative;
+      z-index: 3;
+      transition: all 0.5s ease;
+    }
+
+    .holder-crystal {
+      width: 112px;
+      height: 52px;
+      border-radius: 6px 6px 18px 18px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1) 48%, rgba(255, 224, 166, 0.32));
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.35), 0 12px 24px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .holder-glossy-sphere {
+      width: 122px;
+      height: 68px;
+      border-radius: 12px 12px 60px 60px;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.55), rgba(240, 200, 140, 0.18) 55%, rgba(20, 15, 10, 0.55));
+      border: 1px solid rgba(255, 240, 210, 0.5);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .holder-matte-sphere {
+      width: 120px;
+      height: 66px;
+      border-radius: 10px 10px 58px 58px;
+      background: linear-gradient(180deg, rgba(245, 232, 214, 0.72), rgba(196, 172, 142, 0.55));
+      border: 1px solid rgba(255, 245, 230, 0.4);
+      box-shadow: inset 0 0 22px rgba(255, 210, 140, 0.45), 0 14px 26px rgba(0, 0, 0, 0.48);
+    }
+
+    .holder-mosaic {
+      width: 124px;
+      height: 70px;
+      border-radius: 10px 10px 56px 56px;
+      background:
+        conic-gradient(from 45deg at 50% 50%, rgba(255, 202, 108, 0.75) 0 25%, rgba(168, 98, 42, 0.75) 0 50%, rgba(255, 234, 178, 0.85) 0 75%, rgba(112, 62, 30, 0.8) 0) 0 0 / 22px 22px;
+      border: 1.5px solid rgba(255, 224, 160, 0.65);
+      box-shadow: inset 0 0 20px rgba(255, 190, 90, 0.5), 0 14px 26px rgba(0, 0, 0, 0.52);
+    }
+
+    .tap-hint {
+      font-size: 0.9rem;
+      color: var(--accent-gold);
+      margin-top: 8px;
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    /* 結果卡片 */
+    .result-badge {
+      font-size: 0.85rem;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+      letter-spacing: 0.12em;
+    }
+
+    .result-combo {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 22px 0;
+      text-align: left;
+    }
+
+    .combo-card {
+      background: rgba(255, 246, 235, 0.05);
+      border: 1px solid rgba(232, 185, 114, 0.28);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .combo-label {
+      font-size: 0.75rem;
+      color: var(--accent-gold);
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    .combo-name {
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #fff6ea;
+    }
+
+    .combo-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .result-story {
+      font-size: 0.94rem;
+      color: #e9dccb;
+      line-height: 1.7;
+      margin-bottom: 24px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border-left: 3px solid var(--accent-gold);
+      text-align: left;
+    }
+
+    .eco-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 20px;
+      opacity: 0.85;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .btn-link {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 蠟燭光色選擇器 */
+    .color-picker-wrap {
+      margin: 6px auto 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-picker-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .color-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 245, 232, 0.05);
+      border: 1px solid rgba(232, 185, 114, 0.28);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .color-btn:hover {
+      border-color: var(--accent-gold);
+      background: rgba(232, 185, 114, 0.14);
+    }
+
+    .color-btn.active {
+      border-color: var(--accent-gold);
+      background: rgba(232, 185, 114, 0.24);
+      box-shadow: 0 0 12px rgba(232, 185, 114, 0.3);
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    /* 留言板區塊 */
+    .guestbook-section {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(232, 185, 114, 0.22);
+      text-align: left;
+    }
+
+    .guestbook-title {
+      font-size: 1rem;
+      color: var(--accent-gold);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guestbook-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .guestbook-input,
+    .guestbook-textarea {
+      width: 100%;
+      background: rgba(255, 245, 232, 0.06);
+      border: 1px solid rgba(232, 185, 114, 0.28);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .guestbook-input:focus,
+    .guestbook-textarea:focus {
+      border-color: var(--accent-gold);
+      background: rgba(232, 185, 114, 0.1);
+    }
+
+    .guestbook-textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    .guestbook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .guestbook-item {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(232, 185, 114, 0.16);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .guestbook-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .guestbook-item-text {
+      font-size: 0.88rem;
+      color: #e9dccb;
+      line-height: 1.5;
+    }
+
+    /* 與我聯繫懸浮/底部按鈕與彈窗 */
+    .contact-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 6, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .contact-modal-overlay.active {
+      display: flex;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .contact-modal {
+      width: 100%;
+      max-width: 400px;
+      background: #241b15;
+      border: 1px solid var(--accent-gold);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .contact-modal h3 {
+      color: #fff6ea;
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+
+    .contact-modal p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .contact-info-box {
+      background: rgba(255, 245, 232, 0.05);
+      border: 1px solid rgba(232, 185, 114, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: var(--accent-gold);
+      word-break: break-all;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-gold);
+      color: #21160d;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 10px 20px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 200;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景柔和漂浮光點容器 -->
+  <div class="ambient-glow" id="ambientGlow"></div>
+
+  <main class="app-container">
+    <div class="brand-tag">RICH ROSE · 薇豐 LED 燭燈</div>
+
+    <!-- 畫面一：開始頁面 -->
+    <section id="screen-start" class="screen active">
+      <h1>微光尋覓：你的命定燭光</h1>
+      <p class="subtitle">
+        透過 4 個生活情境小測驗，找出最適合你空間氛圍與靈魂溫度的<br />
+        <strong>RICH ROSE 充電式純石蠟 LED 燭燈與專屬燭台</strong>。
+      </p>
+
+      <div class="candle-stage" onclick="startQuiz()" title="點擊開始測驗">
+        <div class="halo"></div>
+        <div class="candle-assembly">
+          <div class="flame-wrap"><div class="flame"></div></div>
+          <div class="wick"></div>
+          <div class="wax-body"></div>
+          <div class="holder-base holder-crystal"></div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="startQuiz()">開始尋找命定燭光</button>
+      <p class="eco-note">100% 精製無毒石蠟包覆 LED｜USB 充電可重複使用 4000 小時以上</p>
+    </section>
+
+    <!-- 畫面二：測驗進行中 -->
+    <section id="screen-quiz" class="screen">
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="question-meta" id="questionMeta">問題 1 / 4</div>
+      <h2 class="question-title" id="questionTitle">題目載入中...</h2>
+      <div class="options-grid" id="optionsGrid"></div>
+    </section>
+
+    <!-- 畫面三：互動點燈儀式 -->
+    <section id="screen-ritual" class="screen">
+      <h1>感應完成，準備揭曉</h1>
+      <p class="subtitle">請點擊下方的蠟燭，為你的空間點亮專屬微光 ✨</p>
+
+      <div class="candle-stage" id="ritualCandle" onclick="igniteAndReveal()">
+        <div class="halo unlit" id="ritualHalo"></div>
+        <div class="candle-assembly">
+          <div class="flame-wrap unlit" id="ritualFlame"><div class="flame"></div></div>
+          <div class="wick"></div>
+          <div class="wax-body unlit" id="ritualWax"></div>
+          <div class="holder-base holder-glossy-sphere" id="ritualHolder"></div>
+        </div>
+      </div>
+
+      <p class="tap-hint" id="tapHint">👆 點擊燭芯，喚醒你的命定組合</p>
+    </section>
+
+    <!-- 畫面四：命定結果 -->
+    <section id="screen-result" class="screen">
+      <div class="result-badge" id="resultArchetype">你的光影靈魂</div>
+      <h1 id="resultTitle">命定組合標題</h1>
+
+      <div class="candle-stage" style="height: 185px; margin: 10px auto 14px; cursor: default;">
+        <div class="halo" id="resultHaloVisual"></div>
+        <div class="candle-assembly">
+          <div class="flame-wrap"><div class="flame" id="resultFlameVisual"></div></div>
+          <div class="wick"></div>
+          <div class="wax-body" id="resultWaxVisual"></div>
+          <div class="holder-base" id="resultHolderVisual"></div>
+        </div>
+      </div>
+
+      <!-- 互動式電子蠟燭光色切換 -->
+      <div class="color-picker-wrap">
+        <div class="color-picker-label">切換電子蠟燭光色預覽：</div>
+        <div class="color-swatches" id="colorSwatches"></div>
+      </div>
+
+      <div class="result-combo">
+        <div class="combo-card">
+          <div class="combo-label">命定 LED 燭燈尺寸</div>
+          <div class="combo-name" id="resultCandleName">5*10 (特大XL) 燭燈</div>
+          <div class="combo-desc" id="resultCandleDesc"></div>
+        </div>
+        <div class="combo-card">
+          <div class="combo-label">專屬搭配燭台</div>
+          <div class="combo-name" id="resultHolderName">水晶燭台</div>
+          <div class="combo-desc" id="resultHolderDesc"></div>
+        </div>
+      </div>
+
+      <div class="result-story" id="resultStory"></div>
+
+      <div class="actions-row">
+        <a
+          class="btn-primary btn-link"
+          href="https://www.richrose.com.tw/Product-chinese.htm"
+          target="_blank"
+          rel="noopener noreferrer"
+        >前往 RICH ROSE 官網探索</a>
+        <button class="btn-secondary" onclick="openContactModal()">與我聯繫</button>
+        <button class="btn-secondary" onclick="restartQuiz()">重新測驗一次</button>
+      </div>
+
+      <!-- 留言板區塊 -->
+      <div class="guestbook-section">
+        <div class="guestbook-title">💬 光影留言板（分享你的命定組合或心願）</div>
+        <form class="guestbook-form" id="guestbookForm" onsubmit="addGuestbookEntry(event)">
+          <input
+            type="text"
+            id="guestName"
+            class="guestbook-input"
+            placeholder="你的暱稱（例如：微光旅人）"
+            maxlength="20"
+            required
+          />
+          <textarea
+            id="guestMessage"
+            class="guestbook-textarea"
+            placeholder="寫下你測出的命定燭光、喜歡的顏色，或是想對我們說的話..."
+            maxlength="120"
+            required
+          ></textarea>
+          <button type="submit" class="btn-primary" style="padding: 10px 22px; font-size: 0.9rem; align-self: flex-end;">
+            送出留言
+          </button>
+        </form>
+        <div class="guestbook-list" id="guestbookList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 與我聯繫彈窗 -->
+  <div class="contact-modal-overlay" id="contactModal" onclick="if(event.target === this) closeContactModal()">
+    <div class="contact-modal">
+      <h3>與我聯繫 · RICH ROSE</h3>
+      <p>想了解更多充電式 LED 燭燈的批發、訂製、空間搭配或購買資訊，歡迎直接聯繫我們！</p>
+      <div class="contact-info-box" id="contactEmailText">service@richrose.com.tw</div>
+      <div class="actions-row" style="margin-top: 0;">
+        <button class="btn-primary" style="padding: 10px 20px; font-size: 0.9rem;" onclick="copyContactEmail()">複製信箱</button>
+        <a
+          class="btn-secondary btn-link"
+          href="https://www.richrose.com.tw/Product-chinese.htm"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="padding: 10px 20px;"
+        >前往官網</a>
+        <button class="btn-secondary" style="padding: 10px 18px;" onclick="closeContactModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 Toast -->
+  <div class="toast-msg" id="toastMsg">已複製聯絡信箱！</div>
+
+  <script>
+    // ===== 1. 產生背景柔和漂浮光點 =====
+    function initAmbientGlow() {
+      const container = document.getElementById("ambientGlow");
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement("div");
+        dot.className = "bokeh";
+        const size = Math.random() * 90 + 40;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.animationDuration = `${Math.random() * 14 + 12}s`;
+        dot.style.animationDelay = `${Math.random() * 10}s`;
+        container.appendChild(dot);
+      }
+    }
+
+    // ===== 2. 測驗題目與權重設計 =====
+    // 電子蠟燭光色設定
+    const candleColors = [
+      {
+        id: "warm-yellow",
+        name: "暖黃光",
+        dot: "#ffd27a",
+        flame: "radial-gradient(ellipse at 50% 75%, #ffffff 0%, #fff0a8 28%, #ffae34 65%, rgba(255, 102, 0, 0.2) 100%)",
+        flameShadow: "0 0 18px rgba(255, 190, 80, 0.95), 0 0 38px rgba(255, 140, 30, 0.6)",
+        wax: "linear-gradient(180deg, #fff5dc 0%, #f1dcb0 50%, #d9b882 100%)",
+        halo: "radial-gradient(circle, rgba(255, 196, 98, 0.45) 0%, rgba(255, 150, 40, 0.08) 45%, rgba(255, 150, 40, 0) 75%)"
+      },
+      {
+        id: "amber",
+        name: "琥珀橘",
+        dot: "#ff8c42",
+        flame: "radial-gradient(ellipse at 50% 75%, #fff5d6 0%, #ffb35c 32%, #ff6b1a 70%, rgba(200, 60, 0, 0.2) 100%)",
+        flameShadow: "0 0 18px rgba(255, 130, 50, 0.95), 0 0 38px rgba(255, 90, 20, 0.6)",
+        wax: "linear-gradient(180deg, #ffe7c7 0%, #f2b77d 50%, #d18647 100%)",
+        halo: "radial-gradient(circle, rgba(255, 136, 56, 0.45) 0%, rgba(255, 90, 20, 0.08) 45%, rgba(255, 90, 20, 0) 75%)"
+      },
+      {
+        id: "rose",
+        name: "柔粉光",
+        dot: "#f7a8b8",
+        flame: "radial-gradient(ellipse at 50% 75%, #ffffff 0%, #ffd6e0 30%, #ff8da8 68%, rgba(220, 70, 110, 0.2) 100%)",
+        flameShadow: "0 0 18px rgba(255, 150, 180, 0.95), 0 0 38px rgba(255, 100, 140, 0.55)",
+        wax: "linear-gradient(180deg, #fff0f4 0%, #f5cbd6 50%, #d99aab 100%)",
+        halo: "radial-gradient(circle, rgba(255, 160, 190, 0.42) 0%, rgba(255, 100, 140, 0.08) 45%, rgba(255, 100, 140, 0) 75%)"
+      },
+      {
+        id: "ice-blue",
+        name: "靜謐藍",
+        dot: "#8bd3ff",
+        flame: "radial-gradient(ellipse at 50% 75%, #ffffff 0%, #d6f1ff 30%, #6bc2ff 68%, rgba(40, 120, 220, 0.2) 100%)",
+        flameShadow: "0 0 18px rgba(130, 210, 255, 0.95), 0 0 38px rgba(70, 150, 255, 0.55)",
+        wax: "linear-gradient(180deg, #f0f9ff 0%, #c6e2f5 50%, #8eb6d4 100%)",
+        halo: "radial-gradient(circle, rgba(135, 210, 255, 0.42) 0%, rgba(70, 150, 255, 0.08) 45%, rgba(70, 150, 255, 0) 75%)"
+      }
+    ];
+
+    let selectedColorId = "warm-yellow";
+
+    // candle 尺寸代碼: XL (5*10), L (5*5), M (3*5), S (3*2)
+    // holder 風格代碼: crystal (水晶), glossy (亮面球/方/圓), matte (霧面球), mosaic (馬賽克球形)
+    const questions = [
+      {
+        title: "結束忙碌的一天回到家，你最想把這盞燭光放在哪裡？",
+        options: [
+          { icon: "🛋️", text: "寬敞的客廳邊桌或餐桌中央，成為空間焦點", candle: "XL", holder: "crystal" },
+          { icon: "🛁", text: "浴室泡澡角落或床頭櫃，享受安靜me time", candle: "L", holder: "matte" },
+          { icon: "📚", text: "書桌或窗台一隅，陪我閱讀與聽音樂", candle: "M", holder: "glossy" },
+          { icon: "✨", text: "玄關小層架或陽台小桌，用微光點綴驚喜", candle: "S", holder: "mosaic" }
+        ]
+      },
+      {
+        title: "你心目中最理想的「微光氛圍」是什麼感覺？",
+        options: [
+          { icon: "💎", text: "清透俐落、如飯店大廳般的典雅質感", candle: "XL", holder: "crystal" },
+          { icon: "☁️", text: "柔霧朦朧、像雲朵一樣溫柔包覆眼睛", candle: "L", holder: "matte" },
+          { icon: "🥂", text: "溫暖通透、微微反射周邊器物的微醺感", candle: "M", holder: "glossy" },
+          { icon: "🎨", text: "光影斑斕、帶有異國風情與藝術氣息", candle: "S", holder: "mosaic" }
+        ]
+      },
+      {
+        title: "周末晚上如果能安排一場放鬆儀式，你會選擇？",
+        options: [
+          { icon: "🍽️", text: "在家辦場精緻燭光晚餐，邀請好友小聚", candle: "XL", holder: "crystal" },
+          { icon: "🧘", text: "關上大燈做伸展冥想，讓呼吸慢下來", candle: "L", holder: "matte" },
+          { icon: "🍷", text: "倒一杯紅酒或熱茶，重溫喜歡的經典電影", candle: "M", holder: "glossy" },
+          { icon: "🎶", text: "播放爵士樂或Lo-Fi，寫手帳或做點手作", candle: "S", holder: "mosaic" }
+        ]
+      },
+      {
+        title: "選擇家居擺飾時，你最在意哪一種質感？",
+        options: [
+          { icon: "🏛️", text: "大器有份量感，能瞬間提升空間層次", candle: "XL", holder: "crystal" },
+          { icon: "🤍", text: "溫潤低調耐看，怎麼擺都不會出錯", candle: "L", holder: "matte" },
+          { icon: "🌟", text: "簡約現代又帶點閃耀的精緻細節", candle: "M", holder: "glossy" },
+          { icon: "🧩", text: "獨一無二的手工感，讓人一眼就記住", candle: "S", holder: "mosaic" }
+        ]
+      }
+    ];
+
+    // 對應 RICH ROSE 產品資料
+    const candleData = {
+      XL: {
+        name: "圓柱形 5*10 (特大XL) 燭燈",
+        desc: "大器修長的比例，最適合客廳、餐桌或婚宴佈置，遠看也極具存在感。",
+        width: 78,
+        height: 112
+      },
+      L: {
+        name: "圓柱形 5*5 (大L) 燭燈",
+        desc: "圓潤穩重的經典比例，柔和石蠟光暈均勻擴散，最百搭的居家首選。",
+        width: 76,
+        height: 76
+      },
+      M: {
+        name: "圓柱形 3*5 (中M) 燭燈",
+        desc: "精巧優雅的尺寸，輕鬆融入書桌、床頭櫃與各種玻璃或石材燭台。",
+        width: 58,
+        height: 78
+      },
+      S: {
+        name: "圓柱形 3*2 (小S) 燭燈",
+        desc: "迷你可愛的小巧燭身，適合多顆點綴或搭配造型燭台，安全不燙手。",
+        width: 54,
+        height: 46
+      }
+    };
+
+    const holderData = {
+      crystal: {
+        name: "水晶燭台",
+        desc: "通透切面折射純石蠟LED燭光，為空間增添宛如精品飯店般的優雅層次。",
+        cssClass: "holder-crystal",
+        archetype: "優雅光影・空間策展家",
+        story: "你擁有出色的審美與大器氣場。特大款或大尺寸燭燈搭配清透的水晶燭台，能讓每一次用餐或聚會都宛如置身高級餐酒館，既安全環保又無煙霧負擔。"
+      },
+      glossy: {
+        name: "亮面球形 / 方圓燭台",
+        desc: "（可依喜好選搭：亮面大球/小球、亮面大方/小方、亮面圓燭台）光澤映照燭火，現代感十足。",
+        cssClass: "holder-glossy-sphere",
+        archetype: "微醺浪漫・生活品味家",
+        story: "你懂得在忙碌日常中保留精緻的儀式感。透過亮面玻璃的柔和折射，純石蠟LED燭燈會散發出如真燭般迷人的流動微光，陪伴你度過每一個微醺放鬆的夜晚。"
+      },
+      matte: {
+        name: "霧面球形燭台",
+        desc: "（可選：霧面大球 / 霧面小球燭台）柔化光線邊緣，營造極致溫柔、放鬆的療癒氛圍。",
+        cssClass: "holder-matte-sphere",
+        archetype: "靜謐療癒・溫柔守護者",
+        story: "你內心渴望一份不受打擾的寧靜與安全感。霧面球形燭台將溫暖的LED光暈暈染得更加柔和不刺眼，非常適合睡前閱讀、泡澡或靜心冥想使用。"
+      },
+      mosaic: {
+        name: "馬賽克球形燭台",
+        desc: "手工感拼貼玻璃在燈光點亮後，會在牆面投射出絢爛而溫馨的藝術光影。",
+        cssClass: "holder-mosaic",
+        archetype: "靈感火花・自由藝術家",
+        story: "你的靈魂充滿創意與獨特魅力，不甘於千篇一律。當燭燈在馬賽克球形燭台中點亮，細碎而溫暖的光點彷彿將星空帶進室內，讓角落瞬間成為你的秘密基地。"
+      }
+    };
+
+    // ===== 3. 遊戲狀態管理 =====
+    let currentIndex = 0;
+    let scores = {
+      candle: { XL: 0, L: 0, M: 0, S: 0 },
+      holder: { crystal: 0, glossy: 0, matte: 0, mosaic: 0 }
+    };
+    let finalCandleKey = "L";
+    let finalHolderKey = "crystal";
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function startQuiz() {
+      currentIndex = 0;
+      scores = {
+        candle: { XL: 0, L: 0, M: 0, S: 0 },
+        holder: { crystal: 0, glossy: 0, matte: 0, mosaic: 0 }
+      };
+      renderQuestion();
+      showScreen("screen-quiz");
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      const progress = ((currentIndex) / questions.length) * 100;
+      document.getElementById("progressBar").style.width = `${progress}%`;
+      document.getElementById("questionMeta").textContent = `問題 ${currentIndex + 1} / ${questions.length}`;
+      document.getElementById("questionTitle").textContent = q.title;
+
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-icon">${opt.icon}</span><span>${opt.text}</span>`;
+        btn.addEventListener("click", () => selectOption(opt));
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectOption(opt) {
+      scores.candle[opt.candle] += 1;
+      scores.holder[opt.holder] += 1;
+      currentIndex += 1;
+
+      if (currentIndex < questions.length) {
+        renderQuestion();
+      } else {
+        document.getElementById("progressBar").style.width = "100%";
+        computeResult();
+        prepareRitualScreen();
+        showScreen("screen-ritual");
+      }
+    }
+
+    function getTopKey(obj) {
+      return Object.keys(obj).reduce((a, b) => (obj[a] >= obj[b] ? a : b));
+    }
+
+    function computeResult() {
+      finalCandleKey = getTopKey(scores.candle);
+      finalHolderKey = getTopKey(scores.holder);
+    }
+
+    function prepareRitualScreen() {
+      const halo = document.getElementById("ritualHalo");
+      const flame = document.getElementById("ritualFlame");
+      const wax = document.getElementById("ritualWax");
+      const holder = document.getElementById("ritualHolder");
+      const hint = document.getElementById("tapHint");
+
+      halo.classList.add("unlit");
+      flame.classList.add("unlit");
+      wax.classList.add("unlit");
+      hint.textContent = "👆 點擊燭芯，喚醒你的命定組合";
+
+      const cInfo = candleData[finalCandleKey];
+      const hInfo = holderData[finalHolderKey];
+      wax.style.width = `${cInfo.width}px`;
+      wax.style.height = `${cInfo.height}px`;
+      holder.className = `holder-base ${hInfo.cssClass}`;
+    }
+
+    let isIgniting = false;
+    function igniteAndReveal() {
+      if (isIgniting) return;
+      isIgniting = true;
+
+      document.getElementById("ritualHalo").classList.remove("unlit");
+      document.getElementById("ritualFlame").classList.remove("unlit");
+      document.getElementById("ritualWax").classList.remove("unlit");
+      document.getElementById("tapHint").textContent = "微光已點亮 ✨";
+
+      setTimeout(() => {
+        renderResult();
+        showScreen("screen-result");
+        isIgniting = false;
+      }, 950);
+    }
+
+    function renderResult() {
+      const cInfo = candleData[finalCandleKey];
+      const hInfo = holderData[finalHolderKey];
+
+      document.getElementById("resultArchetype").textContent = hInfo.archetype;
+      document.getElementById("resultTitle").textContent = `${cInfo.name.split(" ")[1]} × ${hInfo.name}`;
+      document.getElementById("resultCandleName").textContent = cInfo.name;
+      document.getElementById("resultCandleDesc").textContent = cInfo.desc;
+      document.getElementById("resultHolderName").textContent = hInfo.name;
+      document.getElementById("resultHolderDesc").textContent = hInfo.desc;
+      document.getElementById("resultStory").textContent = hInfo.story;
+
+      const waxVisual = document.getElementById("resultWaxVisual");
+      waxVisual.style.width = `${cInfo.width}px`;
+      waxVisual.style.height = `${cInfo.height}px`;
+
+      const holderVisual = document.getElementById("resultHolderVisual");
+      holderVisual.className = `holder-base ${hInfo.cssClass}`;
+
+      renderColorSwatches();
+      applyCandleColor(selectedColorId);
+    }
+
+    function renderColorSwatches() {
+      const container = document.getElementById("colorSwatches");
+      container.innerHTML = "";
+      candleColors.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = `color-btn ${c.id === selectedColorId ? "active" : ""}`;
+        btn.innerHTML = `<span class="swatch-dot" style="background:${c.dot}; color:${c.dot};"></span><span>${c.name}</span>`;
+        btn.addEventListener("click", () => {
+          selectedColorId = c.id;
+          document.querySelectorAll(".color-btn").forEach((el) => el.classList.remove("active"));
+          btn.classList.add("active");
+          applyCandleColor(c.id);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function applyCandleColor(colorId) {
+      const c = candleColors.find((item) => item.id === colorId) || candleColors[0];
+      const flame = document.getElementById("resultFlameVisual");
+      const wax = document.getElementById("resultWaxVisual");
+      const halo = document.getElementById("resultHaloVisual");
+
+      flame.style.background = c.flame;
+      flame.style.boxShadow = c.flameShadow;
+      wax.style.background = c.wax;
+      halo.style.background = c.halo;
+    }
+
+    function restartQuiz() {
+      showScreen("screen-start");
+    }
+
+    // ===== 4. 留言板邏輯（串接 Google 試算表 + 本地即時顯示） =====
+    // 請將下方網址替換為您部署完成的 Google Apps Script 網頁應用程式 URL
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyJYntaPopSNeOwFhq0-A_3SD-krklIxHKcCR0ev68b0Om07BoR6hl0QmwiPpQ6N1BLbA/exec";
+
+    const guestbookEntries = [
+      {
+        name: "小安",
+        combo: "特大XL × 水晶燭台",
+        message: "配對結果超準！家裡餐桌真的很適合水晶燭台，暖黃光好溫馨。",
+        time: "剛剛"
+      },
+      {
+        name: "Kiki",
+        combo: "中M × 馬賽克球形燭台",
+        message: "喜歡這種不用擔心火燭安全又可以充電的蠟燭，想買一組放床頭。",
+        time: "5 分鐘前"
+      }
+    ];
+
+    function renderGuestbook() {
+      const list = document.getElementById("guestbookList");
+      if (!list) return;
+      list.innerHTML = "";
+      guestbookEntries.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "guestbook-item";
+        div.innerHTML = `
+          <div class="guestbook-item-header">
+            <span>${escapeHtml(item.name)} · ${escapeHtml(item.combo)}</span>
+            <span style="color: var(--text-muted); font-size: 0.72rem;">${escapeHtml(item.time)}</span>
+          </div>
+          <div class="guestbook-item-text">${escapeHtml(item.message)}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addGuestbookEntry(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById("guestName");
+      const msgInput = document.getElementById("guestMessage");
+      const submitBtn = event.target.querySelector('button[type="submit"]');
+      const name = nameInput.value.trim();
+      const message = msgInput.value.trim();
+      if (!name || !message) return;
+
+      const cInfo = candleData[finalCandleKey];
+      const hInfo = holderData[finalHolderKey];
+      const comboText = `${cInfo.name.split(" ")[1]} × ${hInfo.name}`;
+
+      // 準備寫入 Google 試算表的資料物件（鍵名與 GAS doPost 欄位對應）
+      const payload = {
+        name: name,
+        combo: comboText,
+        message: message
+      };
+
+      // 先更新畫面並停用送出按鈕避免重複點擊
+      const originalBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "送出中...";
+
+      // 若已填入有效的 GAS 部署網址，則發送 POST 請求
+      // 使用 mode: 'no-cors' 與 Content-Type: 'text/plain' 可避免瀏覽器觸發 CORS OPTIONS 預檢錯誤
+      const sendToSheet = GAS_WEB_APP_URL.includes("請替換為您的部署ID")
+        ? Promise.resolve()
+        : fetch(GAS_WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+              "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify(payload)
+          });
+
+      sendToSheet
+        .then(() => {
+          guestbookEntries.unshift({
+            name,
+            combo: comboText,
+            message,
+            time: "剛剛"
+          });
+
+          nameInput.value = "";
+          msgInput.value = "";
+          renderGuestbook();
+          showToast(
+            GAS_WEB_APP_URL.includes("請替換為您的部署ID")
+              ? "留言已暫存顯示（請記得填入 GAS 網址以寫入雲端）"
+              : "留言已成功送出並寫入試算表！"
+          );
+        })
+        .catch(() => {
+          showToast("傳送失敗，請稍後再試！");
+        })
+        .finally(() => {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalBtnText;
+        });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ===== 5. 與我聯繫彈窗與複製功能 =====
+    function openContactModal() {
+      document.getElementById("contactModal").classList.add("active");
+    }
+
+    function closeContactModal() {
+      document.getElementById("contactModal").classList.remove("active");
+    }
+
+    function copyContactEmail() {
+      const email = document.getElementById("contactEmailText").textContent;
+      const tempInput = document.createElement("textarea");
+      tempInput.value = email;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        showToast("已複製聯絡信箱！");
+      } catch (e) {
+        showToast("請手動複製：" + email);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // 初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      initAmbientGlow();
+      renderGuestbook();
+    });
+  </script>
+</body>
+</html>
